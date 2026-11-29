@@ -23,11 +23,14 @@ it, 20% room light and a 3 ms flash. The cards stand still in the flash, smeared
 length, with the room light's blur of the disc's turn over the same exposure behind them. Going
 clockwise from the print head, each card is a sixteenth of a second older than the last.*
 
-> **Before you rely on this:** it's at **v0.1.0**, the first release, and very early days. On
-> macOS it has **never been loaded into Resolume**. In Resolume Arena 7.27.1 on Windows (software
-> rendering, no GPU, no sound) it loads, registers and renders, and passed all 9 of the fleet's
-> Arena checks twice; 18 and then 19 controls measurably changed the picture there, with Push and
-> Print At too close to call (they act on a moving disc and a small marker). What's here was compiled, rendered and measured offline on an Apple Silicon Mac
+> **Before you rely on this:** this is **v0.1.1**, and it's very early days. On macOS, Resolume
+> has only driven v0.1.1 through Arena's REST API: it loads in Arena 7.29, and its six presets are
+> listed, each recalls exactly, and each was drawn there as a still on a test picture, never
+> watched moving. In Resolume Arena 7.27.1 on Windows (software rendering, no GPU, no sound)
+> v0.1.0 loads, registers and renders, and passed all 9 of the fleet's Arena checks twice; 18 and
+> then 19 controls measurably changed the picture there, with Push and Print At too close to call
+> (they act on a moving disc and a small marker). v0.1.1 on Windows: WINDOWS_PENDING. What's here
+> was compiled, rendered and measured offline on an Apple Silicon Mac
 > (macOS 26), by a harness that drives the plugin's own class in a headless GL context, at two
 > rasters (1280×720 and 320×180) and again on Apple's software renderer. A disc locked to the beat
 > stands still to a ten-thousandth of a pixel over a hundred flashes. A crawl advances by the
@@ -39,8 +42,10 @@ clockwise from the print head, each card is a sixteenth of a second older than t
 > the ray geometry puts them, squeezed to two thirds of their width. Seventeen negative controls
 > (models that are wrong on purpose) and thirteen one-character changes to the shipped code are all
 > caught, and all 22 controls the sweep can move measurably change the picture (the 23rd, Audio,
-> is the input Threshold is swept through). The only host it's run in is the fleet's own test host,
-> `oxbow`, which loads it as `SW Zoetrope` (`ZT01`, an effect) and renders 120 frames through it.
+> is the input Threshold is swept through). From v0.1.1 the harness also draws every instant three
+> times, as Resolume does, and gets the instant drawn once, to the bit. Apart from Resolume, the
+> one host it's run in is the fleet's own test host, `oxbow`, which loads it as `SW Zoetrope`
+> (`ZT01`, an effect) and renders 120 frames through it.
 > How the 23 controls read in Arena's inspector, how Trigger follows Arena's transport and what
 > Resolume's FFT does to the onset detector are all unseen: nobody has measured what Resolume's
 > spectrum carries, so Threshold's scale is a guess that worked on the harness's music. Try it on a
@@ -64,10 +69,12 @@ Avenue uses the same layout under its own folder name. The effect then shows up 
 browser as **SW Zoetrope**.
 
 The macOS download is a universal build (Apple silicon and Intel), as a `.dmg` or a `.zip`. It's
-**Developer ID-signed and notarised**, so the bundle just loads. The Windows build had never been
-compiled when this was written (see the box above). If there's a Windows download beside the macOS
-one, it's an x64 installer or a `.zip`, it isn't code-signed, and the installer trips SmartScreen
-once: **More info** → **Run anyway**.
+**Developer ID-signed and notarised**, so the bundle just loads. The Windows download is an x64
+installer or a `.zip`; it isn't code-signed, and the installer trips SmartScreen once: **More
+info** → **Run anyway**.
+
+The presets in Resolume's own preset menu need nothing installing: the plugin writes them itself
+the first time Resolume loads it (see *Presets in Resolume's preset menu*).
 
 ---
 
@@ -239,6 +246,56 @@ Outside the disc the clip's alpha comes through. Radius and Card Size make room 
 
 ---
 
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu, the dropdown at the top of the effect's panel, has six
+presets for SW Zoetrope. Zoetrope has no Preset control of its own, so all six are Arena-only.
+Most of them are recipes above, ready to pick:
+
+- **Smooth Lock**: **Trigger** on Eighth Beat, **Strobe** 1.75 (0.875 on the slider) and
+  **Persistence** 120 ms (0.6). The figures stand still and play the clip at 16 frames a second at
+  120 BPM, and the eye's afterimage smooths the flicker over, with the strobe turned up to make up
+  for it.
+- **Crawl Back**: Smooth Lock with **Slip** 0.98 (0.49 on the slider). The figures crawl
+  backwards round the ring, about a card every three seconds at 120 BPM, still playing.
+- **Kick Spin**: **Trigger** on Onset and **Drive** on Hand: *Hand-spun on the kicks*. Every hit
+  in Audio fires a flash and shoves the disc, and the bearing slows it between hits. Point
+  **Audio** at the music first. With no sound nothing fires and nothing pushes, so all you see is
+  the disc standing still in the dim room light (and on a fresh disc, bare white cards).
+- **Long Smear**: **Sync** off with **RPM** 60 (0.1 on the slider), **Flash** 20 ms (the top)
+  and **Room Light** 0.03, on the default Beat. Each card smears along the ring by how far the
+  disc turns during the flash, about a quarter of the way to the next card, and the flash, longer
+  than a frame, spills into the next one. Two flashes a second at 120 BPM.
+- **LED Wall**: **Trigger** on Rate at 157 Hz (0.9638 on the slider), **Slip** 0.3 (0.15),
+  **Card Size** 0.5 (0.375) and **Shutter** 200° (0.556): *the strobe against the camera*. At
+  60 fps some frames catch two flashes, with every card in them twice, 0.3 of a station apart, and
+  some catch one, so the picture flickers in brightness.
+- **Drum**: **View** on Drum, **Trigger** on Eighth Beat, **Persistence** 120 ms and **Radius**
+  0.95 on its slider: *The Drum view*. Above about 0.77 on the slider the drum is wider than the
+  frame, so its sides go and the frame fills with figures.
+
+A control a preset doesn't name goes back to its default, so, for one, Kick Spin and LED Wall
+turn Persistence off. `presets/arena.json`, in the source, has the exact names and values; the
+group sections below say what each value does.
+
+**Kick Spin and LED Wall flash or flicker visibly**: Kick Spin on every hit, LED Wall in a fast
+flicker between frames that caught one flash and two. Long Smear flashes on the beat, which at
+120 BPM is two flashes a second. See *A word about flashing* before any of them goes to a
+broadcast feed or a big screen.
+
+There's nothing to install. The first time Arena or Avenue loads Zoetrope, it writes them into
+`Documents/Resolume Arena/Presets/Video Effects/SW Zoetrope/` (Avenue's own folders in Avenue)
+before Resolume reads that folder, so they're there on the first launch. Loaded anywhere but
+Resolume, it writes nothing. They leave **Audio** and **Threshold** alone, as those are your input
+and how hard it has to hit; **Stations**, because changing it is a new disc (every card goes back
+to bare stock and a hand-spun disc stops); and **Background**, **Mix** and Arena's own Opacity.
+**Fire** is a press, not a setting, so no preset stores it. Zoetrope only replaces a preset it
+wrote and you haven't changed: edit one and yours stays, delete one and it stays gone. Delete the
+whole `SW Zoetrope` folder to get them all back, or set the environment variable
+`STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
+
+---
+
 ## The Strobe group
 
 Every slider in the inspector runs from 0 to 1, except Stations (a whole number) and Sync (on or
@@ -317,6 +374,10 @@ Motor turns the disc at a steady speed, Sync's or RPM's. Hand turns it in shoves
   round. More Stations make every card smaller. In the Drum view it's the share of a station's arc a
   card fills.
 
+A keyed clip prints onto the card. From v0.1.1, where the clip is transparent you see the bare card,
+as in the margin, and its soft edges blend into the card rather than going dark. Before, the
+transparent parts printed black. Opaque clips print exactly as they did.
+
 ---
 
 ## The Camera group
@@ -386,7 +447,19 @@ The disc turns so many radians a second and the strobe fires on Resolume's beat,
 takes its time from the host's clock. When the host's clock stops, the disc stops turning and the
 strobe stops firing. A stall or a jump forward moves things on by a quarter of a second at most, and
 a step backwards passes no time. For the first few frames after it loads, while it works out whether
-the host counts in seconds or milliseconds, the plugin runs on a steady clock of its own.
+the host counts in seconds or milliseconds, the plugin runs on a steady clock of its own, then
+switches to the host's. From v0.1.1 the frame it switches on moves the disc and the strobe on by one
+of the host's frames, like any other. Before, the disc stood still for that frame, a disc locked to
+the beat lost that frame's turn for good, and a flash due in it never fired.
+
+**Resolume draws each frame more than once**, for its preview, its output and its thumbnails, all
+at the same moment. From v0.1.1 only the first draw of a moment moves anything: the disc, the
+strobe, the printing, Persistence and the onset detector move once per frame, and the other draws
+show the same picture, so the look doesn't depend on how many previews are open. A control moved
+between two draws shows on the second, and a press of Fire that arrives on a repeated draw fires on
+the next frame. Before, every extra draw counted as a frame that took no time: the previews and the
+output could show different pictures, Persistence faded once per draw (faster with more previews
+open), and an extra draw could make Onset fire on the hi-hats.
 
 **The beat** comes from Resolume's bar phase, which goes once round per bar of four beats. When a
 beat, or a subdivision of one, falls between two frames, its flash starts at the moment inside the
@@ -484,6 +557,15 @@ Drive on Hand.
 **Rate or Threshold does nothing.** Rate only matters with Trigger on Rate, and Threshold only on
 Onset, with audio arriving at the Audio input.
 
+**Kick Spin shows a still disc in dim light.** Nothing is arriving at Audio. Kick Spin fires and
+pushes on the hits in the music, and with no sound it does neither, so you're looking at the disc in
+the room light. Point Audio at the music.
+
+**The preview and the output look different, or Persistence fades faster with a preview open.**
+From v0.1.1 they shouldn't: Resolume draws the same moment again for the preview, the output and a
+thumbnail, and each of those used to count as a frame. If you still see it, it's a bug worth
+reporting, with the Resolume version.
+
 **Flash does nothing.** In the Drum view the light is steady. On the disc, a slow disc hardly moves
 in a short flash: at the defaults a 1 ms flash smears a card by a fraction of a pixel. Speed the disc
 up and it shows.
@@ -500,15 +582,23 @@ Windows  %LOCALAPPDATA%\zoetrope\logs\zoetrope.YYYY-MM-DD.log
 
 It records the build, the GL vendor, renderer and version at load, which shader failed if one did,
 whether the cards or the afterimage couldn't be allocated, and what unit the host's clock arrives
-in.
+in. When it installs or updates the presets in Resolume, it records what it did. From v0.1.1
+the folder is made without starting a shell, and a quote in its path (an apostrophe in your home
+folder's name, say) no longer stops the log being written.
+
+Before v0.1.1, a host that left a pixel-upload buffer bound stopped the afterimage being allocated,
+so with Persistence on every frame failed and the effect went black. From v0.1.1 the plugin sets
+that aside while it draws, and gives Resolume back all of its OpenGL state as it found it.
 
 ---
 
 ## Known limits
 
-- **Never loaded into Resolume**, on macOS or on Windows, and the Windows build has never been
-  compiled. How the 23 controls in four groups read in the inspector is unseen, and no host has
-  played it any music.
+- **Only driven through Arena's REST API in Resolume on macOS:** v0.1.1 loads in Arena 7.29, and
+  its presets are listed, recall exactly and were drawn as stills, never watched moving. On
+  Windows, v0.1.0 passed the fleet's Arena checks on software rendering; v0.1.1 on Windows:
+  WINDOWS_PENDING. How the 23 controls in four groups read in the inspector is unseen, and no host
+  has played it any music.
 - **The inspector shows slider positions**, not hertz, milliseconds or RPM. This guide gives the
   ranges, and where the middle of each slider is.
 - **Resolume's spectrum is unmeasured.** Nobody has measured what Resolume's bins carry, so
@@ -525,7 +615,8 @@ in.
   which is close (about 1e-5 rad) but not the closed form.
 - **Cards face outwards.** There's no carousel mode to keep the figures upright.
 - **Every flash is the same.** A soft hit and a hard one give the same light; there's no Accent.
-- **No presets** and no OpenFX version.
+- **No Preset control** in the panel: the presets are in Resolume's own menu (see *Presets in
+  Resolume's preset menu*). No OpenFX version.
 - **There is a browser demo** at [zoetrope-demo.stoatworks-labs.com](https://zoetrope-demo.stoatworks-labs.com/).
   It runs the plugin itself, compiled to WebAssembly and drawing with its own shaders in WebGL2,
   not a port of it. The page is the host: its tempo is a BPM clock it keeps itself, there's no
