@@ -99,6 +99,10 @@ private:
 	bool primed = false;
 	bool neverPrime = false;
 
+	/// False until the first Update: the only frame on which every one-pole
+	/// snaps to its target (a frame of no length afterwards moves nothing).
+	bool started = false;
+
 	unsigned long long onsets = 0;
 };
 

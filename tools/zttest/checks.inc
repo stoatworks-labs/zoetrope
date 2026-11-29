@@ -35,6 +35,7 @@ void hook( Rig& rig, const Perturb& perturb )
 }
 
 #include "physics.inc"
+#include "host.inc"
 
 //===========================================================================
 // --names (no GL)
@@ -290,10 +291,16 @@ const std::vector< CheckEntry >& checks()
 		{ "alpha", runAlpha, false },
 		{ "afterimage", runAfterimage, false },
 		{ "state", runState, false },
+		{ "instant", runInstant, false },
+		{ "clock", runClock, false },
+		{ "glstate", runGlState, false },
+		{ "keyed", runKeyed, false },
+		{ "diag", runDiag, false },
 		{ "bearing", runBearing, true },
 		{ "beat", runBeat, true },
 		{ "cues", runCues, true },
 		{ "names", runNames, true },
+		{ "follower", runFollower, true },
 	};
 	return list;
 }

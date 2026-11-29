@@ -1,0 +1,183 @@
+{
+  "SW Zoetrope": {
+    "uid": "ZT01",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "kept"
+      },
+      {
+        "name": "Trigger",
+        "type": "choice",
+        "options": [
+          "Beat",
+          "Half Beat",
+          "Quarter Beat",
+          "Eighth Beat",
+          "Bar",
+          "Onset",
+          "Rate",
+          "Fire Only"
+        ],
+        "default": "Beat",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Rate",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5791212916374207
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      },
+      {
+        "name": "Threshold",
+        "type": "kept"
+      },
+      {
+        "name": "Flash",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6058714985847473
+      },
+      {
+        "name": "Strobe",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Stations",
+        "type": "kept"
+      },
+      {
+        "name": "Drive",
+        "type": "choice",
+        "options": [
+          "Motor",
+          "Hand"
+        ],
+        "default": "Motor",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Sync",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Slip",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "RPM",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.05000000074505806
+      },
+      {
+        "name": "Push",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.710434079170227
+      },
+      {
+        "name": "Friction",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.47453877329826355
+      },
+      {
+        "name": "Print At",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Radius",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6705882549285889
+      },
+      {
+        "name": "Card Size",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.875
+      },
+      {
+        "name": "Shutter",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Room Light",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.07999999821186066
+      },
+      {
+        "name": "Persistence",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background",
+        "type": "kept"
+      },
+      {
+        "name": "Mix",
+        "type": "kept"
+      },
+      {
+        "name": "View",
+        "type": "choice",
+        "options": [
+          "Disc",
+          "Drum"
+        ],
+        "default": "Disc",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      }
+    ]
+  }
+}

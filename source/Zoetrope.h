@@ -101,6 +101,19 @@ public:
 	{
 		clockScale = scale;
 	}
+	/// The wall clock the unit vote reads, in seconds, for `zttest --clock`,
+	/// which sends milliseconds as Resolume does and has to pace the wall
+	/// itself (a harness renders far faster than 60 fps). Negative: the real
+	/// one.
+	void SetWallClockForTest( double seconds )
+	{
+		wallOverride = seconds;
+	}
+	/// The unit the vote settled on: 0 until it has, then 1 or 0.001.
+	double ClockScale() const
+	{
+		return clockScale;
+	}
 	void SetHooksForTest( int bits )
 	{
 		hooks = bits;
@@ -159,11 +172,26 @@ public:
 	{
 		return prints;
 	}
-	/// Frames rendered since the plugin loaded (the first is 1).
+	/// Host frames rendered since the plugin loaded (the first is 1). A
+	/// repeat draw of an instant is not a frame.
 	long long FrameCount() const
 	{
 		return frameCount;
 	}
+	/// Draws taken as repeats of an instant already drawn.
+	long long RepeatCount() const
+	{
+		return repeatCount;
+	}
+
+	/// Resolume draws each instant two or more times (its preview, its
+	/// output, its thumbnails) with SetTime repeating the same time. A draw
+	/// whose host time moved by less than this (and not backwards) is a
+	/// repeat: it draws the instant again and advances nothing...
+	static constexpr double kRepeatSeconds = 0.0005;
+	/// ...up to this many in a row. More is a host clock that has stopped,
+	/// and every draw counts again until it moves.
+	static constexpr int kMaxRepeats = 8;
 	/// The plugin's clock at the last frame, seconds.
 	double Now() const
 	{
@@ -176,6 +204,7 @@ public:
 	}
 
 private:
+	bool RepeatDraw();
 	void UpdateClock();
 	void UpdateAudio( double dt );
 	bool ensureBuffers( GLsizei width, GLsizei height, int stations, double printWidth, double aspect );
@@ -192,6 +221,9 @@ private:
 	PassBuffer seen[ 2 ];///< the afterimage, ping-ponged
 	int seenCurrent  = 0;
 	bool seenStale   = true;
+	/// The current afterimage was folded from a stale one (kept nothing of
+	/// it), so a repeat of its instant must keep nothing either.
+	bool seenFresh   = false;
 
 	Disc disc;
 	Strobe strobe;
@@ -210,15 +242,26 @@ private:
 	double lastRawTime  = -1.0;
 	double lastWallTime = -1.0;
 	double wallStart    = -1.0;
+	double wallOverride = -1.0;
 	double clockScale   = 0.0;
+	/// Added to the host's clock once the unit is settled, so the plugin's
+	/// clock carries on from the wall's instead of jumping to the host's
+	/// origin (an hour in, once a show is running).
+	double clockOffset  = 0.0;
 	int secondsVotes    = 0;
 	int millisVotes     = 0;
 	int clockFrames     = 0;
 	double now          = 0.0;
 	double lastNow      = -1.0;
-	bool settledJump    = false;
 	long long frameCount = 0;
 	double lastShutter  = 0.0;
+	/// The last frame's length, which a repeat of its instant is exposed
+	/// with again.
+	double lastDt       = 0.0;
+	/// The host's time at the last draw that counted, in its own unit.
+	double lastDrawHostTime = -1.0;
+	int repeatRun           = 0;
+	long long repeatCount   = 0;
 
 	//-------------------------------------------------------------------
 	// The beat, as SetBeatInfo last said.

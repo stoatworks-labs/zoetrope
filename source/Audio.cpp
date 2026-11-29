@@ -8,11 +8,22 @@ namespace zoetrope::audio
 namespace
 {
 /// A one-pole coefficient for a time constant, given the frame length. Returns
-/// 1 -- snap straight to the target -- for a time constant of zero.
-float coefficient( float dt, float tau )
+/// 1 -- snap straight to the target -- for a time constant of zero, and on
+/// the very first frame (`snap`), which has no state to filter from.
+///
+/// A frame that took no time returns 0: no time passed, so nothing moves.
+/// It used to return 1, a whole release in no time at all -- and Resolume
+/// hands over frames of no length (a repeat draw past the guard, a host
+/// clock that stopped or went back). On each one the adaptive floor snapped
+/// to that frame's flux, which on the same spectrum again is 0, so the bar
+/// dropped to its absolute floor and the hi-hats fired the strobe; the
+/// normalising peak and the kick's hold collapsed with it.
+float coefficient( float dt, float tau, bool snap )
 {
-	if( tau <= 1e-4f || dt <= 0.0f )
+	if( tau <= 1e-4f || snap )
 		return 1.0f;
+	if( !( dt > 0.0f ) )
+		return 0.0f;
 
 	return 1.0f - std::exp( -dt / tau );
 }
@@ -47,19 +58,22 @@ void Analyser::Reset()
 	binLevel.fill( 0.0f );
 	binPrevious.fill( 0.0f );
 	level = peak = flux = fluxMean = held = refractory = 0.0f;
-	fired  = false;
-	primed = false;
+	fired   = false;
+	primed  = false;
+	started = false;
 }
 
 void Analyser::Update( const float* bins, int count, float dt, const Settings& settings )
 {
 	const int n = std::clamp( count, 0, kBins );
 
-	const float attack   = coefficient( dt, std::max( 0.0f, settings.attackSeconds ) );
-	const float release  = coefficient( dt, std::max( 0.0f, settings.releaseSeconds ) );
-	const float peakFall = coefficient( dt, kPeakTau );
-	const float fluxFall = coefficient( dt, 1.0f );
-	const float holdFall = coefficient( dt, std::max( 0.0f, settings.holdSeconds ) );
+	const bool snap = !started;
+	started         = true;
+	const float attack   = coefficient( dt, std::max( 0.0f, settings.attackSeconds ), snap );
+	const float release  = coefficient( dt, std::max( 0.0f, settings.releaseSeconds ), snap );
+	const float peakFall = coefficient( dt, kPeakTau, snap );
+	const float fluxFall = coefficient( dt, 1.0f, snap );
+	const float holdFall = coefficient( dt, std::max( 0.0f, settings.holdSeconds ), snap );
 
 	float sum      = 0.0f;
 	float riseSum  = 0.0f;
@@ -98,7 +112,7 @@ void Analyser::Update( const float* bins, int count, float dt, const Settings& s
 	//
 	// On the very first frame there is no previous frame. `binPrevious` is a
 	// buffer of zeroes, so every bin reads as having risen from silence and
-	// the flux comes out enormous -- and because `dt` is zero on that frame
+	// the flux comes out enormous -- and because it is the first frame
 	// every one-pole below snaps rather than filters, so `fluxMean` takes
 	// that whole number as its adaptive floor. The bar is then several times
 	// any real onset and decays with a one-second time constant, which

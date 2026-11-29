@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Crawl Back" uniqueId="ZT01" className="SW Zoetrope">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <RenderPass name="SW Zoetrope" type="DryWetEffect" uniqueTypeId="ZT01" uniqueId="3698974343128" baseType="DryWetEffect">
+    <Params name="Params">
+    </Params>
+    <RenderPass name="SW Zoetrope" type="FFGLEffect" uniqueTypeId="ZT01" uniqueId="9685929711948" baseType="Effect" dwType="Effect">
+      <Params name="Params">
+        <ParamChoice name="Trigger" T="FLOAT" default="0" value="3" storeChoices="0"/>
+        <ParamRange name="Rate" T="DOUBLE" default="0.5791212916374207" value="0.5791212916374207">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Flash" T="DOUBLE" default="0.6058714985847473" value="0.6058714985847473">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Strobe" T="DOUBLE" default="0.5" value="0.875">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Drive" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <Param name="Sync" T="BOOL" default="1" value="1"/>
+        <ParamRange name="Slip" T="DOUBLE" default="0.5" value="0.49">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="RPM" T="DOUBLE" default="0.05000000074505806" value="0.05000000074505806">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Push" T="DOUBLE" default="0.710434079170227" value="0.710434079170227">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Friction" T="DOUBLE" default="0.47453877329826355" value="0.47453877329826355">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Print At" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Radius" T="DOUBLE" default="0.6705882549285889" value="0.6705882549285889">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Card Size" T="DOUBLE" default="0.875" value="0.875">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Shutter" T="DOUBLE" default="1" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Room Light" T="DOUBLE" default="0.07999999821186066" value="0.07999999821186066">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Persistence" T="DOUBLE" default="0" value="0.6">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="View" T="FLOAT" default="0" value="0" storeChoices="0"/>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="ZT01"/>
+    </RenderPass>
+  </RenderPass>
+</Preset>

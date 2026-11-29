@@ -7,6 +7,8 @@
 
 #if defined( _WIN32 )
 	#include <windows.h>
+#else
+	#include <sys/stat.h>
 #endif
 
 namespace zoetrope::diag
@@ -67,8 +69,22 @@ void createDirectories( const std::string& path )
 	}
 	CreateDirectoryA( path.c_str(), nullptr );
 #else
-	std::string command = "mkdir -p '" + path + "'";
-	(void)std::system( command.c_str() );
+	//mkdir(2), one component at a time. This was `std::system( "mkdir -p '" +
+	//path + "'" )`: a shell forked inside Resolume's process on every InitGL
+	//(3 to 8 ms), and a path with a quote in it -- a $HOME or a
+	//ZOETROPE_LOG_DIR -- was a shell syntax error, so the folder was never
+	//made and nothing was ever logged. An existing component is fine; any
+	//other failure shows as a log that cannot be opened, which write()
+	//already tolerates.
+	std::string partial;
+	partial.reserve( path.size() );
+	for( size_t i = 0; i < path.size(); ++i )
+	{
+		partial += path[ i ];
+		if( path[ i ] == '/' && partial.size() > 1 )
+			::mkdir( partial.c_str(), 0755 );
+	}
+	::mkdir( path.c_str(), 0755 );
 #endif
 }
 

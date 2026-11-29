@@ -1,5 +1,7 @@
 #include "Zoetrope.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "GLState.h"
 
@@ -55,6 +57,18 @@ static_assert( PT_COUNT - PT_ABOUT_FIRST == stoatworks::about::kParamCount,
                "the About run no longer matches StoatworksAbout.h" );
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	zoetrope::diag::init();
+	zoetrope::diag::info( message );
+}
+} // namespace
+
 ZoetropePlugin::ZoetropePlugin()
 {
 	SetMinInputs( 1 );
@@ -110,11 +124,20 @@ ZoetropePlugin::ZoetropePlugin()
 	}
 	for( FFUInt32 i = PT_ABOUT_FIRST; i < PT_COUNT; ++i )
 		SetParamGroup( i, "About" );
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 //---------------------------------------------------------------------------
 FFResult ZoetropePlugin::InitGL( const FFGLViewportStruct* vp )
 {
+	//Compiling and the quad's ffglex bindings leave the vertex array and the
+	//array buffer at 0, not at the host's.
+	HostGLState restore;
+
+	//The log folder is made here, never in the constructor (see Diag.cpp).
 	diag::init();
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR ) + " renderer=" + glStringOrUnknown( GL_RENDERER )
 	            + " version=" + glStringOrUnknown( GL_VERSION ) );
@@ -186,13 +209,29 @@ bool ZoetropePlugin::ensureBuffers( GLsizei width, GLsizei height, int stations,
 }
 
 //---------------------------------------------------------------------------
+bool ZoetropePlugin::RepeatDraw()
+{
+	//In the host's raw unit until the vote has settled it: a repeat is
+	//exactly 0 in either.
+	if( hostTime < 0.0 || lastDrawHostTime < 0.0 )
+		return false;
+	const double step = ( hostTime - lastDrawHostTime ) * ( clockScale != 0.0 ? clockScale : 1.0 );
+	if( step >= 0.0 && step < kRepeatSeconds )
+		return ++repeatRun <= kMaxRepeats;
+	repeatRun = 0;
+	return false;
+}
+
+//---------------------------------------------------------------------------
 void ZoetropePlugin::UpdateClock()
 {
-	const double wallNow = wallSeconds();
+	const double wallNow = wallOverride >= 0.0 ? wallOverride : wallSeconds();
 	if( wallStart < 0.0 )
 		wallStart = wallNow;
 
 	const double raw = hostTime;
+	bool settledNow  = false;
+	double hostStep  = 0.0;
 
 	//Resolume has been seen sending both seconds and milliseconds through
 	//SetTime, and nothing in the call says which. Vote on it against the wall
@@ -213,9 +252,8 @@ void ZoetropePlugin::UpdateClock()
 			if( secondsVotes >= kClockVotes || millisVotes >= kClockVotes )
 			{
 				clockScale = millisVotes > secondsVotes ? 0.001 : 1.0;
-				//The clock is about to jump from wall time to the host's own,
-				//which can be hours in: no dt across the jump.
-				settledJump = true;
+				settledNow = true;
+				hostStep   = hostDelta * clockScale;
 			}
 		}
 	}
@@ -224,7 +262,21 @@ void ZoetropePlugin::UpdateClock()
 		lastRawTime = raw;
 	lastWallTime = wallNow;
 
-	now = ( raw >= 0.0 && clockScale != 0.0 ) ? raw * clockScale : wallNow - wallStart;
+	//The frame the unit is settled on moves from the wall clock to the
+	//host's, whose origin can be hours in. That frame used to take no time at
+	//all (dt 0 across the jump): the disc stood still for a frame, a Sync
+	//disc lost that frame's turn against the beat for good, and a flash due
+	//in it was never fired. It now steps by the host's own frame, which the
+	//vote has just measured, and the plugin's clock carries on from the
+	//wall's: the host's clock plus the offset between the two.
+	if( raw >= 0.0 && clockScale != 0.0 )
+	{
+		if( settledNow && lastNow >= 0.0 )
+			clockOffset = lastNow + std::min( hostStep, kMaxFrameDelta ) - raw * clockScale;
+		now = raw * clockScale + clockOffset;
+	}
+	else
+		now = wallNow - wallStart;
 
 	if( ++clockFrames == 60 )
 		diag::info( "host clock at frame 60: raw=" + std::to_string( raw ) + " scale=" + std::to_string( clockScale )
@@ -260,28 +312,38 @@ FFResult ZoetropePlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	if( width <= 0 || height <= 0 )
 		return FF_FAIL;
 
-	//The host's viewport and blend state, put back however this returns.
-	ScopedGLState restore;
-	const GLint* hostViewport = restore.saved.viewport;
-	glDisable( GL_BLEND );
+	//The host's GL state, put back however this returns.
+	HostGLState restore;
+	const GLint* hostViewport = restore.viewport;
 
 	//---------------------------------------------------------------------
-	// Time, the audio and the beat.
+	// Time, the audio and the beat. A repeat draw of an instant already
+	// drawn (Resolume's preview, output and thumbnails) moves nothing: not
+	// the clock or its vote, the audio, the strobe, the disc or the prints,
+	// and a press waits for the next frame. It draws the same exposure
+	// again, from the same state, so every draw of the instant is the same
+	// picture. (It used to be a frame of no length: dt 0 gave it a sixtieth
+	// of a second's exposure of a disc standing still, and the afterimage
+	// decayed a frame's worth at every draw.)
 	//---------------------------------------------------------------------
-	UpdateClock();
-	if( settledJump )
+	const bool repeat = RepeatDraw();
+	double dt         = lastDt;
+	if( repeat )
+		++repeatCount;
+	else
 	{
-		lastNow     = -1.0;
-		settledJump = false;
-	}
-	const double dt = lastNow >= 0.0 ? std::clamp( now - lastNow, 0.0, kMaxFrameDelta ) : 0.0;
-	lastNow         = now;
-	++frameCount;
-	UpdateAudio( dt );
+		lastDrawHostTime = hostTime;
+		UpdateClock();
+		dt      = lastNow >= 0.0 ? std::clamp( now - lastNow, 0.0, kMaxFrameDelta ) : 0.0;
+		lastNow = now;
+		lastDt  = dt;
+		++frameCount;
+		UpdateAudio( dt );
 
-	if( barPhase != lastBarPhase && lastBarPhase >= 0.0f )
-		hostBeatSeen = true;
-	lastBarPhase = barPhase;
+		if( barPhase != lastBarPhase && lastBarPhase >= 0.0f )
+			hostBeatSeen = true;
+		lastBarPhase = barPhase;
+	}
 
 	//---------------------------------------------------------------------
 	// The controls, in physical units.
@@ -298,17 +360,20 @@ FFResult ZoetropePlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	// The light: what fires this frame, and which moments a hand-spun disc
 	// is pushed at.
 	//---------------------------------------------------------------------
-	StrobeInputs in;
-	in.trigger  = trigger;
-	in.rate     = rate;
-	in.presses  = firePresses;
-	in.onset    = analyser.Fired();
-	in.barPhase = barPhase;
-	in.bpm      = tempo;
-	in.hostBeat = hostBeatSeen;
-	in.flash    = FlashFromParam( params[ PT_FLASH ] );
-	firePresses = 0;
-	strobe.Advance( now, dt, in, pushes );
+	if( !repeat )
+	{
+		StrobeInputs in;
+		in.trigger  = trigger;
+		in.rate     = rate;
+		in.presses  = firePresses;
+		in.onset    = analyser.Fired();
+		in.barPhase = barPhase;
+		in.bpm      = tempo;
+		in.hostBeat = hostBeatSeen;
+		in.flash    = FlashFromParam( params[ PT_FLASH ] );
+		firePresses = 0;
+		strobe.Advance( now, dt, in, pushes );
+	}
 
 	//---------------------------------------------------------------------
 	// The disc. With Sync, the motor turns Slip stations per flash period;
@@ -321,18 +386,25 @@ FFResult ZoetropePlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 		const int counted   = ( disc.Hooks() & kHookStationMiscount ) != 0 ? stations + 1 : stations;
 		motor               = SlipFromParam( params[ PT_SLIP ] ) * ( 2.0 * kPi / counted ) / period;
 	}
-	if( heldAngle >= 0.0 )
-	{
-		disc.SetAngleForTest( heldAngle );
-		motor = 0.0;
-	}
+	//A change of Stations is a new disc even on a repeat: the cards it is
+	//drawn with have to be the new disc's.
 	const bool newDisc = lastStations >= 0 && stations != lastStations;
 	lastStations       = stations;
 	if( newDisc )
 		disc.Stop();
-	disc.Advance( dt, heldAngle >= 0.0 ? Drive::Motor : drive, motor, pushes, PushFromParam( params[ PT_PUSH ] ),
-	              BearingFromParam( params[ PT_FRICTION ] ) );
-	prints = disc.Crossings( stations, PrintAtFromParam( params[ PT_PRINT_AT ] ) );
+	if( !repeat )
+	{
+		if( heldAngle >= 0.0 )
+		{
+			disc.SetAngleForTest( heldAngle );
+			motor = 0.0;
+		}
+		disc.Advance( dt, heldAngle >= 0.0 ? Drive::Motor : drive, motor, pushes, PushFromParam( params[ PT_PUSH ] ),
+		              BearingFromParam( params[ PT_FRICTION ] ) );
+		prints = disc.Crossings( stations, PrintAtFromParam( params[ PT_PRINT_AT ] ) );
+	}
+	else
+		prints.clear();
 
 	//---------------------------------------------------------------------
 	// Where the disc is on the raster. A print is the clip's shape, on a card
@@ -486,7 +558,7 @@ FFResult ZoetropePlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	const double persistence = PersistenceFromParam( params[ PT_PERSISTENCE ] );
 	const bool afterimage    = persistence > 0.0 && seen[ 0 ].GetGLID() != 0 && seen[ 1 ].GetGLID() != 0;
 	const int next           = 1 - seenCurrent;
-	auto drawScene = [ & ]( int outputMode, float keep, int originX, int originY ) {
+	auto drawScene = [ & ]( int outputMode, float keep, int originX, int originY, GLuint previous ) {
 		ScopedShaderBinding shader( sceneShader.GetGLID() );
 		bindUnit( 0, source.Handle );
 		glActiveTexture( GL_TEXTURE1 );
@@ -494,7 +566,7 @@ FFResult ZoetropePlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 		//Without the afterimage nothing reads Previous, but Apple's driver
 		//calls a sampler on texture 0 "unloadable" and says so: the clip
 		//stands in.
-		bindUnit( 2, afterimage ? seen[ seenCurrent ].TextureID() : source.Handle );
+		bindUnit( 2, afterimage ? previous : source.Handle );
 		sceneShader.Set( "InputTexture", 0 );
 		sceneShader.Set( "Cards", 1 );
 		sceneShader.Set( "Previous", 2 );
@@ -542,15 +614,31 @@ FFResult ZoetropePlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	if( afterimage )
 	{
 		//The eye's afterimage: an exponential of the camera's pictures, the
-		//last one kept by exp( -T / Persistence ).
-		const float keep = seenStale ? 0.0f : static_cast< float >( std::exp( -period / persistence ) );
+		//last one kept by exp( -T / Persistence ). A frame folds its exposure
+		//into the other buffer and makes it current. A repeat of the instant
+		//folds the same exposure again, into the same buffer, from the same
+		//afterimage before it (the other buffer, untouched since): the same
+		//picture, with whatever control moved in between -- where one more
+		//fold per draw used to fade it two or three times a frame in Resolume.
+		if( !repeat || seenStale )
 		{
-			ScopedFBOBinding fbo( seen[ next ].GetGLID(), ScopedFBOBinding::RB_REVERT );
-			glViewport( 0, 0, width, height );
-			drawScene( 1, keep, 0, 0 );
+			seenFresh        = seenStale;
+			const float keep = seenFresh ? 0.0f : static_cast< float >( std::exp( -period / persistence ) );
+			{
+				ScopedFBOBinding fbo( seen[ next ].GetGLID(), ScopedFBOBinding::RB_REVERT );
+				glViewport( 0, 0, width, height );
+				drawScene( 1, keep, 0, 0, seen[ seenCurrent ].TextureID() );
+			}
+			seenCurrent = next;
+			seenStale   = false;
 		}
-		seenCurrent = next;
-		seenStale   = false;
+		else
+		{
+			const float keep = seenFresh ? 0.0f : static_cast< float >( std::exp( -period / persistence ) );
+			ScopedFBOBinding fbo( seen[ seenCurrent ].GetGLID(), ScopedFBOBinding::RB_REVERT );
+			glViewport( 0, 0, width, height );
+			drawScene( 1, keep, 0, 0, seen[ next ].TextureID() );
+		}
 
 		glBindFramebuffer( GL_FRAMEBUFFER, pgl->HostFBO );
 		glViewport( hostViewport[ 0 ], hostViewport[ 1 ], hostViewport[ 2 ], hostViewport[ 3 ] );
@@ -572,7 +660,7 @@ FFResult ZoetropePlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 		seenStale = true;
 		glBindFramebuffer( GL_FRAMEBUFFER, pgl->HostFBO );
 		glViewport( hostViewport[ 0 ], hostViewport[ 1 ], hostViewport[ 2 ], hostViewport[ 3 ] );
-		drawScene( 0, 0.0f, hostViewport[ 0 ], hostViewport[ 1 ] );
+		drawScene( 0, 0.0f, hostViewport[ 0 ], hostViewport[ 1 ], source.Handle );
 	}
 
 	return FF_SUCCESS;
@@ -581,6 +669,7 @@ FFResult ZoetropePlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 //---------------------------------------------------------------------------
 FFResult ZoetropePlugin::DeInitGL()
 {
+	HostGLState restore;
 	printShader.FreeGLResources();
 	carryShader.FreeGLResources();
 	sceneShader.FreeGLResources();

@@ -25,6 +25,11 @@ const char* const kCommon = R"(
 const float kPi    = 3.14159265358979;
 const float kTwoPi = 6.28318530717959;
 
+//The card stock round a print, and all of a card not yet printed: what it
+//gives back of the light that falls on it, in linear light. The print pass
+//lays a keyed clip on it; the scene pass lights it.
+const float kStock = 0.5;
+
 //sRGB, both ways. The cards hold light, and light adds: every average here
 //(a print's area average, a smear, an exposure) is taken in linear light.
 vec3 toLinear( vec3 code )
@@ -127,7 +132,16 @@ void main()
 		for( int i = 0; i < Taps; ++i )
 		{
 			vec2 at = ( base + ( vec2( float( i ), float( j ) ) + 0.5 ) / float( Taps ) ) * scale / vec2( Source );
-			sum += toLinear( texture( InputTexture, at * MaxUV ).rgb );
+			//Premultiplied, as Resolume hands an effect its input: a keyed
+			//clip is printed onto the card stock, its own colour where it
+			//covers the card and the stock where it is transparent. Read as
+			//it was, rgb alone, the clear part of a keyed clip printed a
+			//black box round the figure and a soft edge printed dark. An
+			//opaque clip is the same to the bit.
+			vec4 texel = texture( InputTexture, at * MaxUV );
+			float a    = clamp( texel.a, 0.0, 1.0 );
+			vec3 ink   = a > 0.0 ? toLinear( texel.rgb / a ) : vec3( 0.0 );
+			sum += a * ink + ( 1.0 - a ) * vec3( kStock );
 		}
 	//Alpha 1: this card has been printed.
 	fragColor = vec4( sum / float( Taps * Taps ), 1.0 );
@@ -184,10 +198,9 @@ uniform float Afterimage; //how much of Previous the afterimage keeps
 uniform int Hooks;
 
 //What the matte things give back of the light that falls on them, in
-//linear light: the disc, the card stock round a print (and all of a card
-//not yet printed), and the print head.
+//linear light: the disc and the print head (the card stock is kCommon's
+//kStock).
 const float kDisc       = 0.006;
-const float kStock      = 0.5;
 const float kHeadAlbedo = 0.32;
 
 in vec2 uv;

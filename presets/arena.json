@@ -1,0 +1,68 @@
+{
+  "SW Zoetrope": {
+    "kind": "effect",
+    "uid": "ZT01",
+    "keep": [
+      "Audio",
+      "Threshold",
+      "Stations",
+      "Background",
+      "Mix",
+      "Opacity"
+    ],
+    "presets": [
+      {
+        "name": "Smooth Lock",
+        "params": {
+          "Trigger": "Eighth Beat",
+          "Strobe": 0.875,
+          "Persistence": 0.6
+        }
+      },
+      {
+        "name": "Crawl Back",
+        "params": {
+          "Trigger": "Eighth Beat",
+          "Slip": 0.49,
+          "Strobe": 0.875,
+          "Persistence": 0.6
+        }
+      },
+      {
+        "name": "Kick Spin",
+        "params": {
+          "Trigger": "Onset",
+          "Drive": "Hand"
+        }
+      },
+      {
+        "name": "Long Smear",
+        "params": {
+          "Flash": 1.0,
+          "Sync": false,
+          "RPM": 0.1,
+          "Room Light": 0.03
+        }
+      },
+      {
+        "name": "LED Wall",
+        "params": {
+          "Trigger": "Rate",
+          "Rate": 0.9638,
+          "Slip": 0.15,
+          "Card Size": 0.375,
+          "Shutter": 0.556
+        }
+      },
+      {
+        "name": "Drum",
+        "params": {
+          "View": "Drum",
+          "Trigger": "Eighth Beat",
+          "Persistence": 0.6,
+          "Radius": 0.95
+        }
+      }
+    ]
+  }
+}

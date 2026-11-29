@@ -181,10 +181,12 @@ step "Checks (this Mac's GPU, 1280x720 and 320x180)"
 #---------------------------------------------------------------------------
 # Every claim the README makes, in the order the README makes them. Each
 # picture check runs at 1280x720 and 320x180 unless it says otherwise (audio
-# and resize use the smaller and twice it). bearing, beat, cues and names
-# need no GL.
-CHECKS="drift lock smear energy delay hand alias audio resize drum alpha afterimage state"
-for check in $CHECKS bearing beat cues names; do
+# and resize use the smaller and twice it). bearing, beat, cues, names and
+# follower need no GL. instant, clock, glstate, keyed and diag are the host's
+# ways: each instant drawn three times, milliseconds an hour in, a host's GL
+# state left bound, a keyed clip, a log folder with a quote in its path.
+CHECKS="drift lock smear energy delay hand alias audio resize drum alpha afterimage state instant clock glstate keyed diag"
+for check in $CHECKS bearing beat cues names follower; do
 	if out=$( "$ZTTEST" --$check 2>&1 ); then
 		printf '   ok   zttest --%s: %s checks\n' "$check" "$( printf '%s\n' "$out" | grep -c '^  ok' )"
 	else
@@ -261,6 +263,29 @@ echo "ok   | head -c 1: exit 1 from --pipe and --film, not SIGPIPE's 141"
 rm -f "$raw" "$cues" "$out"
 
 #---------------------------------------------------------------------------
+step "Repeat draws"
+#---------------------------------------------------------------------------
+# Resolume draws each instant more than once (its preview, its output, its
+# thumbnails) with SetTime repeating the same time. A film drawn three times
+# an instant must be the film drawn once, byte for byte: nothing -- the disc,
+# the strobe, the cards, the afterimage, the onset detector -- steps per call.
+# (zttest --instant holds the same to the bit on floats, and --clock across the
+# unit vote.)
+film_sum() { { "$ZTTEST" --film 90 --size 160x90 "$@" 2>/dev/null | shasum | cut -d' ' -f1; } || true; }
+repeat_same() {
+	local name="$1"; shift
+	local once thrice
+	once=$( film_sum "$@" --repeat 1 )
+	thrice=$( film_sum "$@" --repeat 3 )
+	[[ -n "$once" && "$once" == "$thrice" ]] || fail "drawn three times an instant, the film changed: $name"
+	echo "ok   drawn three times an instant, byte for byte the film drawn once: $name"
+}
+repeat_same "the defaults"
+repeat_same "Persistence under a Rate strobe" --set "Trigger=Rate" --set "Rate=0.7" --set "Persistence=0.5"
+repeat_same "a hand-spun disc pushed by onsets" --set "Trigger=Onset" --set "Drive=Hand" --kicks
+repeat_same "the drum with Persistence" --set "View=Drum" --set "Persistence=0.5"
+
+#---------------------------------------------------------------------------
 step "Negative controls"
 #---------------------------------------------------------------------------
 # Every check above, against a model that is deliberately wrong, required to
@@ -282,6 +307,23 @@ step "Dead controls"
 #---------------------------------------------------------------------------
 # The only thing that catches a uniform whose name does not match the C++.
 python3 tools/sweep.py --build "$BUILD" || fail "a dead control"
+
+#---------------------------------------------------------------------------
+step "Arena presets"
+#---------------------------------------------------------------------------
+# The XML compiled into both plugins (presets/arena/**.xml) must be what
+# presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	printf '   ok   presets/arena/**.xml agrees with presets/arena.json\n'
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
+fi
+
 
 #---------------------------------------------------------------------------
 step "Cost"

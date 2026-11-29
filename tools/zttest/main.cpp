@@ -27,6 +27,7 @@
 
 #include "Audio.h"
 #include "Controls.h"
+#include "Diag.h"
 #include "Disc.h"
 #include "Shaders.h"
 #include "Strobe.h"
@@ -51,6 +52,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
 
@@ -425,6 +427,10 @@ GLuint makeTexture( int width, int height, const float* pixels, GLint format = G
 	return texture;
 }
 
+/// `--repeat N`: every Rig draws each instant N times at the same host time,
+/// as Resolume does (its preview, its output, its thumbnails).
+int g_repeat = 1;
+
 //---------------------------------------------------------------------------
 // A rig: the real plugin, a float output framebuffer, a synthetic clock and
 // beat, and a clip that is a function of the frame.
@@ -439,6 +445,15 @@ struct Rig
 	double bpm = 120.0;///< 0: no beat sent
 	Clip clip;         ///< empty: whatever was last uploaded stays
 	std::function< void( int ) > beforeFrame;
+	/// Before each draw of a frame's instant: ( frame, draw ), draw 0 first.
+	std::function< void( int, int ) > beforeDraw;
+	/// Draws of each instant (see g_repeat).
+	int repeat = g_repeat;
+	/// SetTime's unit, host units per second (1000: milliseconds, as
+	/// Resolume sends), and its origin, in seconds. The checks declare
+	/// seconds from 0 (Init), so these matter only to `--clock`.
+	double timeScale  = 1.0;
+	double timeOrigin = 0.0;
 	Floats scratch;
 
 	ProcessOpenGLStruct process    = {};
@@ -534,18 +549,25 @@ struct Rig
 				clip( frame, width, height, scratch );
 				Upload( scratch );
 			}
-			plugin.SetTime( Seconds( frame ) );
-			if( bpm > 0.0 )
-				plugin.SetBeatInfo( static_cast< float >( bpm ), static_cast< float >( std::fmod( Seconds( frame ) * bpm / 240.0, 1.0 ) ) );
-			++frame;
-			glBindFramebuffer( GL_FRAMEBUFFER, outputFBO );
-			glViewport( 0, 0, width, height );
-			glClearColor( 0.0f, 0.0f, 0.0f, 0.0f );
-			glClear( GL_COLOR_BUFFER_BIT );
-			if( plugin.ProcessOpenGL( &process ) != FF_SUCCESS )
+			const int at = frame++;
+			for( int draw = 0; draw < std::max( repeat, 1 ); ++draw )
 			{
-				std::fprintf( stderr, "ProcessOpenGL failed\n" );
-				return false;
+				if( beforeDraw )
+					beforeDraw( at, draw );
+				plugin.SetTime( ( timeOrigin + Seconds( at ) ) * timeScale );
+				if( bpm > 0.0 )
+					plugin.SetBeatInfo( static_cast< float >( bpm ), static_cast< float >( std::fmod( Seconds( at ) * bpm / 240.0, 1.0 ) ) );
+				//Each draw into a fresh picture, as each of Resolume's goes to a
+				//buffer of its own; the last is the one read back.
+				glBindFramebuffer( GL_FRAMEBUFFER, outputFBO );
+				glViewport( 0, 0, width, height );
+				glClearColor( 0.0f, 0.0f, 0.0f, 0.0f );
+				glClear( GL_COLOR_BUFFER_BIT );
+				if( plugin.ProcessOpenGL( &process ) != FF_SUCCESS )
+				{
+					std::fprintf( stderr, "ProcessOpenGL failed\n" );
+					return false;
+				}
 			}
 		}
 		return true;
@@ -818,6 +840,7 @@ int main( int argc, char** argv )
 			             "  --set \"Name=V\"    set a parameter by its display name (an option by its name). Repeatable.\n"
 			             "  --at N \"Name=V\"  (with --out) set it at frame N instead; an event is released the frame after\n"
 			             "  --kicks           the harness's music in the Audio buffer: a kick every half second\n"
+			             "  --repeat N        draw every instant N times at the same host time, as Resolume does (default 1)\n"
 			             "  --list            every parameter and its default\n"
 			             "  --pipe            raw RGBA frames in on stdin, out on stdout\n"
 			             "  --film N          N frames of the clip, raw RGBA on stdout\n"
@@ -840,6 +863,8 @@ int main( int argc, char** argv )
 			clipName = argv[ ++i ];
 		else if( argument == "--kicks" )
 			kicks = true;
+		else if( argument == "--repeat" && hasNext )
+			g_repeat = std::max( 1, std::atoi( argv[ ++i ] ) );
 		else if( argument == "--at" && i + 2 < argc )
 		{
 			const int at = std::atoi( argv[ ++i ] );
