@@ -5,7 +5,7 @@ The why. `CLAUDE.md` has the commands; `README.md` the claims and the numbers.
 Public at github.com/stoatworks-labs/zoetrope, released at **v0.1.0** on 2026-10-15.
 **v0.1.1** adds Arena-native presets (six, *Arena-native presets* below) and the fixes under
 "Resolume's habits, found for v0.1.1" in the traps. On macOS Resolume has only driven it
-through Arena 7.29's REST API (the presets); v0.1.1 on Windows: WINDOWS_PENDING.
+through Arena 7.29's REST API (the presets); v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped).
 
 ## The idea
 
@@ -578,7 +578,7 @@ Ledger keyed `ZT01`.
 - **In Resolume on macOS, only driven through Arena 7.29's REST API** (v0.1.1: loaded, the
   presets listed, recalled exactly and drawn as stills). The repeat guard, the clock switch,
   `HostGLState` and the keyed print are proven by the harness against what Resolume does, not
-  watched in Resolume. `oxbow` loads it too. v0.1.1 on Windows: WINDOWS_PENDING. v0.1.0 in
+  watched in Resolume. `oxbow` loads it too. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped). v0.1.0 in
   Arena 7.27.1 on win-lab passed 9 of 9 twice (2026-10-15): 18 then 19 controls live, Push and
   Print At inconclusive (a moving disc, a small marker), Friction once. The expectation holds
   the picture controls under a locked 157 Hz strobe with Persistence; without that, the gate's

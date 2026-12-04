@@ -15,7 +15,7 @@
 > through Arena's REST API: v0.1.1 loads in Arena 7.29, and its six presets are listed,
 > recalled exactly and drawn there as stills on a test picture, never watched moving. In
 > Resolume Arena 7.27.1 on Windows v0.1.0 loads, registers and renders, and passed all 9 of
-> the fleet's Arena checks, twice; v0.1.1 on Windows: WINDOWS_PENDING. The full rundown is
+> the fleet's Arena checks, twice; v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped). The full rundown is
 > under [Status](#status).
 
 The clip's frames printed on the cards of a spinning disc, seen only in the light of a
@@ -270,7 +270,7 @@ figures only.
 
 ### In Resolume Arena, on Windows
 
-v0.1.1 on Windows: WINDOWS_PENDING.
+v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped).
 
 v0.1.0, in **Resolume Arena 7.27.1 on Windows** (win-lab: Mesa llvmpipe, software rendering, no GPU, no sound device): the x64 build loads, registers as `SW Zoetrope` (`ZT01`, an effect) and renders, and passed all 9 of the fleet's Arena checks that can run there, twice. All 29 controls (Arena's Opacity and the plugin's 28) match their declarations and Arena's log stays clean. Held under a locked 157 Hz strobe with Persistence, so the cards stand still between the gate's grabs, 18 controls measurably changed the picture in the first run and 19 in the second. Push and Print At came back too close to call both times, and Friction once: Push and Friction only act on a hand-spun disc in motion, and Print At only moves the small print-head marker over a still clip. Audio and Threshold need sound, which that machine hasn't got. Software rendering says nothing about a GPU or about speed. The expectation is plugin-bench's `arena/expect/zoetrope.json`.
 

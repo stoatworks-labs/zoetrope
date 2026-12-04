@@ -163,7 +163,7 @@ crossings, or the phase instrument the checks read angles with.
 - In Resolume on macOS only driven through Arena 7.29's REST API (v0.1.1: loaded, six
   presets listed, recalled exactly, drawn as stills; never watched moving). No host has
   played it any music. Windows: v0.1.0 gated in Arena 7.27.1, 9 of 9 twice; v0.1.1 on
-  Windows: WINDOWS_PENDING.
+  Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped).
 - No OpenFX port, no Preset control (the presets are Arena-only). The user guide is
   `docs/USER-GUIDE.md`.
 

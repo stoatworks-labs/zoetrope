@@ -29,7 +29,7 @@ clockwise from the print head, each card is a sixteenth of a second older than t
 > watched moving. In Resolume Arena 7.27.1 on Windows (software rendering, no GPU, no sound)
 > v0.1.0 loads, registers and renders, and passed all 9 of the fleet's Arena checks twice; 18 and
 > then 19 controls measurably changed the picture there, with Push and Print At too close to call
-> (they act on a moving disc and a small marker). v0.1.1 on Windows: WINDOWS_PENDING. What's here
+> (they act on a moving disc and a small marker). v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped). What's here
 > was compiled, rendered and measured offline on an Apple Silicon Mac
 > (macOS 26), by a harness that drives the plugin's own class in a headless GL context, at two
 > rasters (1280×720 and 320×180) and again on Apple's software renderer. A disc locked to the beat
@@ -597,7 +597,7 @@ that aside while it draws, and gives Resolume back all of its OpenGL state as it
 - **Only driven through Arena's REST API in Resolume on macOS:** v0.1.1 loads in Arena 7.29, and
   its presets are listed, recall exactly and were drawn as stills, never watched moving. On
   Windows, v0.1.0 passed the fleet's Arena checks on software rendering; v0.1.1 on Windows:
-  WINDOWS_PENDING. How the 23 controls in four groups read in the inspector is unseen, and no host
+  Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped). How the 23 controls in four groups read in the inspector is unseen, and no host
   has played it any music.
 - **The inspector shows slider positions**, not hertz, milliseconds or RPM. This guide gives the
   ranges, and where the middle of each slider is.
